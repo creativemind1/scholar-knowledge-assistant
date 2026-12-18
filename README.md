@@ -1,6 +1,6 @@
-# 📖 Islamic Biography RAG — Q&A System for Hadrat Maulana Ashraf Ali Thanvi
+# 📖 Islamic Biography RAG — Q&A System
 
-A production-grade Retrieval-Augmented Generation (RAG) pipeline for querying classical Islamic biographical texts. Built to answer questions about *Hadrat Wala Hakeem ul Ummah Moulana Ashraf Ali Thanvi* with accurate, page-cited answers — even from dense Urdu/Arabic scholarly content.
+A production-grade Retrieval-Augmented Generation (RAG) pipeline for querying classical Islamic biographical texts. Built to answer questions about a scholar with accurate, page-cited answers — even from dense Urdu/Arabic scholarly content.
 
 **Evaluation result: 15–16 / 21 questions answered with correct page-level retrieval.**
 
