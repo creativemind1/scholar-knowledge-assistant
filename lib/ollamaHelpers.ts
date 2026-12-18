@@ -9,7 +9,18 @@ const HF_RERANK_URL =
   "https://router.huggingface.co/hf-inference/models/BAAI/bge-reranker-v2-m3";
 
 
-export async function rerankDocuments(query: string, chunks: any[]) {
+type RerankableChunk = { embedText?: string; text?: string };
+
+/**
+ * Score each chunk against the query with the HF cross-encoder and return
+ * the chunks sorted by `rerankScore` (highest first). Uses `embedText` when
+ * present and falls back to `text`, so callers that only carry `text` still
+ * send the passage to the reranker instead of an empty pair.
+ */
+export async function rerankDocuments<T extends RerankableChunk>(
+  query: string,
+  chunks: T[],
+): Promise<Array<T & { rerankScore: number }>> {
   // Nothing to rerank: skip the network call entirely.
   if (!chunks || chunks.length === 0) return [];
 
@@ -19,7 +30,7 @@ export async function rerankDocuments(query: string, chunks: any[]) {
 
   const inputs = chunks.map(chunk => ({
     text: query,
-    text_pair: chunk.embedText
+    text_pair: chunk.embedText ?? chunk.text ?? ""
   }));
 
 
