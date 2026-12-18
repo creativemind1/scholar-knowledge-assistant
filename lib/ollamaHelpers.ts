@@ -10,6 +10,12 @@ const HF_RERANK_URL =
 
 
 export async function rerankDocuments(query: string, chunks: any[]) {
+  // Nothing to rerank: skip the network call entirely.
+  if (!chunks || chunks.length === 0) return [];
+
+  if (!process.env.HF_TOKEN) {
+    throw new Error("HF_TOKEN is not set; cannot call the reranker");
+  }
 
   const inputs = chunks.map(chunk => ({
     text: query,
@@ -31,6 +37,11 @@ export async function rerankDocuments(query: string, chunks: any[]) {
     }
   );
 
+
+  if (!response.ok) {
+    const txt = await response.text();
+    throw new Error(`Reranker request failed (${response.status}): ${txt}`);
+  }
 
   const result = await response.json();
 
