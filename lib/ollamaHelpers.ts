@@ -108,7 +108,11 @@ export async function rewriteQuestion(question: string): Promise<string> {
   }
 
   const data = await res.json();
-  return data.response.trim();
+  const rewritten =
+    typeof data?.response === "string" ? data.response.trim() : "";
+  // An empty or missing model response would otherwise crash (or yield an
+  // empty retrieval query); fall back to the user's original question.
+  return rewritten || question;
 }
 
 export async function rerankCandidates(
