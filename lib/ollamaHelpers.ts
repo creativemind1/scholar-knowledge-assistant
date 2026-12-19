@@ -1,10 +1,5 @@
 const OLLAMA_BASE = process.env.OLLAMA_URL || "http://localhost:11434";
 
-// Strip markdown code fences some models wrap JSON output in,
-
-// even when format: "json" is requested.
-
-
 const HF_RERANK_URL =
   "https://router.huggingface.co/hf-inference/models/BAAI/bge-reranker-v2-m3";
 
@@ -75,6 +70,8 @@ export async function rerankDocuments<T extends RerankableChunk>(
     );
 }
 
+// Strip markdown code fences some models wrap JSON output in,
+// even when format: "json" is requested.
 function stripJsonFences(text: string): string {
   return text
     .replace(/```json/gi, "")
