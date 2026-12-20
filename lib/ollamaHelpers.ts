@@ -160,8 +160,13 @@ export async function rerankCandidates(
   }
 }
 
-// extractEvidence returns structured JSON:
-// { found: boolean, hits?: [{chunk_id,page,evidence}] }
+/**
+ * Ask the chat model which of the candidate chunks are genuinely relevant to
+ * the question (not just keyword matches). Returns the selected chunk ids
+ * only, never quoted or rewritten text: `{ found, chunk_ids }`, with
+ * `found: false` and an empty list when nothing is relevant. Throws if the
+ * model's output can't be parsed into that shape.
+ */
 export async function selectRelevantChunks(
   question: string,
   chunks: { id?: string; text: string; page: number }[],
