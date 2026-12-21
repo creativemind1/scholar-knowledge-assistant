@@ -84,6 +84,19 @@ export default function Home() {
         method: "POST",
         body: formData,
       });
+
+      // Failures come back as a plain `{ error }` JSON body, not a stream of
+      // typed events, so the reader loop below would silently ignore them.
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setUploadState((s) => ({
+          ...s,
+          uploading: false,
+          error: data?.error || `Upload failed (${res.status}).`,
+        }));
+        return;
+      }
+
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
