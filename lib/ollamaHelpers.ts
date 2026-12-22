@@ -59,11 +59,23 @@ export async function rerankDocuments<T extends RerankableChunk>(
   }
 
 
+  // Expected shape: [[{ score }, ...]] with one score per chunk, in order.
+  // Fail with a clear message instead of a TypeError or NaN-sorted results.
+  const scores: unknown = result[0];
+  if (!Array.isArray(scores) || scores.length !== chunks.length) {
+    throw new Error(
+      `Reranker returned an unexpected shape (expected ${chunks.length} scores): ${JSON.stringify(result).slice(0, 500)}`
+    );
+  }
+
   return chunks
-    .map((chunk, index) => ({
-      ...chunk,
-      rerankScore: result[0][index]['score']
-    }))
+    .map((chunk, index) => {
+      const score = (scores[index] as { score?: unknown } | undefined)?.score;
+      if (typeof score !== "number") {
+        throw new Error(`Reranker returned no numeric score for chunk ${index}`);
+      }
+      return { ...chunk, rerankScore: score };
+    })
     .sort(
       (a, b) =>
         b.rerankScore - a.rerankScore
