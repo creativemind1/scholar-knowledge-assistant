@@ -149,8 +149,7 @@ export async function rerankCandidates(
 
   if (!res.ok) {
     const txt = await res.text();
-    console.error("rerankCandidates error:", txt);
-    throw new Error("Rerank request failed");
+    throw new Error(`rerankCandidates failed (${res.status}): ${txt}`);
   }
 
   const data = await res.json();
