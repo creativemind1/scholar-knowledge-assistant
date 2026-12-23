@@ -113,7 +113,7 @@ export async function rewriteQuestion(question: string): Promise<string> {
 
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(`rewriteQuestion failed: ${txt}`);
+    throw new Error(`rewriteQuestion failed (${res.status}): ${txt}`);
   }
 
   const data = await res.json();
@@ -238,7 +238,7 @@ Rules:
 
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(`selectRelevantChunks failed: ${txt}`);
+    throw new Error(`selectRelevantChunks failed (${res.status}): ${txt}`);
   }
 
   const data = await res.json();
