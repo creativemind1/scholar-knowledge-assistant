@@ -171,6 +171,20 @@ export async function rerankCandidates(
   }
 }
 
+type SelectorOutput = { found: boolean; chunk_ids: string[] };
+
+// Runtime check that parsed model output matches the selector contract,
+// including that every chunk id is a string.
+function isSelectorOutput(value: unknown): value is SelectorOutput {
+  if (!value || typeof value !== "object") return false;
+  const v = value as { found?: unknown; chunk_ids?: unknown };
+  return (
+    typeof v.found === "boolean" &&
+    Array.isArray(v.chunk_ids) &&
+    v.chunk_ids.every((id) => typeof id === "string")
+  );
+}
+
 /**
  * Ask the chat model which of the candidate chunks are genuinely relevant to
  * the question (not just keyword matches). Returns the selected chunk ids
@@ -182,7 +196,7 @@ export async function selectRelevantChunks(
   question: string,
   chunks: { id?: string; text: string; page: number }[],
   subjectName: string,
-): Promise<{ found: boolean; chunk_ids: string[] }> {
+): Promise<SelectorOutput> {
   const items = chunks
     .map(
       (c) =>
@@ -230,27 +244,15 @@ Rules:
   const data = await res.json();
   const cleaned = stripJsonFences(data.response ?? "");
   try {
-    const parsed = JSON.parse(cleaned);
-    if (
-      parsed &&
-      typeof parsed.found === "boolean" &&
-      Array.isArray(parsed.chunk_ids)
-    ) {
-      return parsed;
-    }
+    const parsed: unknown = JSON.parse(cleaned);
+    if (isSelectorOutput(parsed)) return parsed;
     throw new Error("Invalid selector output");
   } catch {
     const sub = extractJsonSubstring(cleaned);
     if (sub) {
       try {
-        const parsed = JSON.parse(sub);
-        if (
-          parsed &&
-          typeof parsed.found === "boolean" &&
-          Array.isArray(parsed.chunk_ids)
-        ) {
-          return parsed;
-        }
+        const parsed: unknown = JSON.parse(sub);
+        if (isSelectorOutput(parsed)) return parsed;
       } catch {
         // fall through
       }
