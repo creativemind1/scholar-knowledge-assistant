@@ -155,20 +155,35 @@ export async function rerankCandidates(
   const data = await res.json();
   const cleaned = stripJsonFences(data.response ?? "");
 
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const sub = extractJsonSubstring(cleaned);
-    if (sub) {
-      try {
-        return JSON.parse(sub);
-      } catch {
-        // fall through
-      }
-    }
-
+  const parsed = tryParseJson(cleaned) ?? tryParseJson(extractJsonSubstring(cleaned));
+  if (parsed === undefined) {
     throw new Error("Could not parse reranker JSON response");
   }
+  return toScoreMap(parsed);
+}
+
+function tryParseJson(text: string | null): unknown {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+// Keep only finite numeric scores so callers never receive strings, nulls or
+// nested objects typed as numbers (JSON.parse output is otherwise unchecked).
+function toScoreMap(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(
+      `Reranker JSON was not an object of scores: ${JSON.stringify(value).slice(0, 200)}`,
+    );
+  }
+  const scores: Record<string, number> = {};
+  for (const [id, score] of Object.entries(value)) {
+    if (typeof score === "number" && Number.isFinite(score)) scores[id] = score;
+  }
+  return scores;
 }
 
 type SelectorOutput = { found: boolean; chunk_ids: string[] };
