@@ -212,6 +212,9 @@ export async function selectRelevantChunks(
   chunks: { id?: string; text: string; page: number }[],
   subjectName: string,
 ): Promise<SelectorOutput> {
+  // No candidates means nothing can be relevant: skip the model call.
+  if (!chunks || chunks.length === 0) return { found: false, chunk_ids: [] };
+
   const items = chunks
     .map(
       (c) =>
