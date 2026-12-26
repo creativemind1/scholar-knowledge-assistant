@@ -18,6 +18,19 @@ llm = LangchainLLMWrapper(Ollama(model="llama3.2"))
 # Embeddings (local, no OpenAI needed)
 embeddings = LangchainEmbeddingsWrapper(OllamaEmbeddings(model="nomic-embed-text"))
 
+REQUIRED_KEYS = ("question", "contexts", "answer", "ground_truth")
+
+# Fail fast with a clear message instead of a bare KeyError here or a
+# confusing RAGAS error partway through the (slow) evaluation run.
+if not samples:
+    raise SystemExit("eval_data.samples is empty; nothing to evaluate")
+for i, s in enumerate(samples):
+    missing = [k for k in REQUIRED_KEYS if k not in s]
+    if missing:
+        raise SystemExit(f"eval_data.samples[{i}] is missing keys: {', '.join(missing)}")
+    if not isinstance(s["contexts"], list):
+        raise SystemExit(f"eval_data.samples[{i}]['contexts'] must be a list of strings")
+
 data = {
     "question":     [s["question"]     for s in samples],
     "contexts":     [s["contexts"]     for s in samples],
