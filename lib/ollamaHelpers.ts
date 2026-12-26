@@ -261,22 +261,13 @@ Rules:
 
   const data = await res.json();
   const cleaned = stripJsonFences(data.response ?? "");
-  try {
-    const parsed: unknown = JSON.parse(cleaned);
+  // Try the whole response first, then the first {...} block inside it;
+  // each candidate must both parse and match the selector shape.
+  for (const candidate of [cleaned, extractJsonSubstring(cleaned)]) {
+    const parsed = tryParseJson(candidate);
     if (isSelectorOutput(parsed)) return parsed;
-    throw new Error("Invalid selector output");
-  } catch {
-    const sub = extractJsonSubstring(cleaned);
-    if (sub) {
-      try {
-        const parsed: unknown = JSON.parse(sub);
-        if (isSelectorOutput(parsed)) return parsed;
-      } catch {
-        // fall through
-      }
-    }
-    throw new Error("Could not parse selector JSON response");
   }
+  throw new Error("Could not parse selector JSON response");
 }
 
 // Very small verification: ensure named entities or numbers in answer exist in evidence
