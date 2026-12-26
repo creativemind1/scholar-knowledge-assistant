@@ -153,7 +153,9 @@ export async function rerankCandidates(
   }
 
   const data = await res.json();
-  const cleaned = stripJsonFences(data.response ?? "");
+  const cleaned = stripJsonFences(
+    typeof data?.response === "string" ? data.response : "",
+  );
 
   const parsed = tryParseJson(cleaned) ?? tryParseJson(extractJsonSubstring(cleaned));
   if (parsed === undefined) {
@@ -260,7 +262,9 @@ Rules:
   }
 
   const data = await res.json();
-  const cleaned = stripJsonFences(data.response ?? "");
+  const cleaned = stripJsonFences(
+    typeof data?.response === "string" ? data.response : "",
+  );
   // Try the whole response first, then the first {...} block inside it;
   // each candidate must both parse and match the selector shape.
   for (const candidate of [cleaned, extractJsonSubstring(cleaned)]) {
