@@ -96,10 +96,16 @@ function extractJsonSubstring(text: string): string | null {
   return m ? m[0] : null;
 }
 
-// Rewrite the user's question as a concise retrieval query.
-export async function rewriteQuestion(question: string): Promise<string> {
-  const prompt = `Rewrite the user question as a concise retrieval query for a biography document.\n\nQuestion:\n${question}\n\nRules:\n- Keep meaning exactly.\n- Use short, factual retrieval language.\n- Do not add any explanation.\n- Return only the rewritten query.\n`;
-
+/**
+ * Run a single non-streaming, temperature-0 completion against Ollama's
+ * /api/generate and return the model's `response` text ("" if it is missing
+ * or not a string). Throws with the caller's name and HTTP status on failure.
+ */
+async function ollamaGenerate(
+  caller: string,
+  prompt: string,
+  { json = false }: { json?: boolean } = {},
+): Promise<string> {
   const res = await fetch(`${OLLAMA_BASE}/api/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -107,18 +113,27 @@ export async function rewriteQuestion(question: string): Promise<string> {
       model: process.env.CHAT_MODEL || "mistral",
       prompt,
       stream: false,
+      ...(json ? { format: "json" } : {}),
       options: { temperature: 0 },
     }),
   });
 
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(`rewriteQuestion failed (${res.status}): ${txt}`);
+    throw new Error(`${caller} failed (${res.status}): ${txt}`);
   }
 
-  const data = await res.json();
-  const rewritten =
-    typeof data?.response === "string" ? data.response.trim() : "";
+  const data: unknown = await res.json();
+  const response = (data as { response?: unknown } | null)?.response;
+  return typeof response === "string" ? response : "";
+}
+
+// Rewrite the user's question as a concise retrieval query.
+export async function rewriteQuestion(question: string): Promise<string> {
+  const prompt = `Rewrite the user question as a concise retrieval query for a biography document.\n\nQuestion:\n${question}\n\nRules:\n- Keep meaning exactly.\n- Use short, factual retrieval language.\n- Do not add any explanation.\n- Return only the rewritten query.\n`;
+
+  const response = await ollamaGenerate("rewriteQuestion", prompt);
+  const rewritten = response.trim();
   // An empty or missing model response would otherwise crash (or yield an
   // empty retrieval query); fall back to the user's original question.
   return rewritten || question;
@@ -135,26 +150,8 @@ export async function rerankCandidates(
 
   const prompt = `You are a scorer that determines whether a text contains direct evidence to answer the question.\n\nRespond ONLY with a JSON object mapping item ids to a numeric score between 0 and 1.\n\nQuestion:\n${question}\n\nCandidates:\n${items}\n\nRules:\n- Do not add any extra commentary.\n- Output valid JSON only.\n- Example: {"item1":0.83,"item2":0.12}\n`;
 
-  const res = await fetch(`${OLLAMA_BASE}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.CHAT_MODEL || "mistral",
-      prompt,
-      stream: false,
-      format: "json",
-      options: { temperature: 0 },
-    }),
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`rerankCandidates failed (${res.status}): ${txt}`);
-  }
-
-  const data = await res.json();
   const cleaned = stripJsonFences(
-    typeof data?.response === "string" ? data.response : "",
+    await ollamaGenerate("rerankCandidates", prompt, { json: true }),
   );
 
   const parsed = tryParseJson(cleaned) ?? tryParseJson(extractJsonSubstring(cleaned));
@@ -244,26 +241,8 @@ Rules:
 - Do NOT add any other text or explanation.
 `;
 
-  const res = await fetch(`${OLLAMA_BASE}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.CHAT_MODEL || "mistral",
-      prompt,
-      stream: false,
-      format: "json",
-      options: { temperature: 0 },
-    }),
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`selectRelevantChunks failed (${res.status}): ${txt}`);
-  }
-
-  const data = await res.json();
   const cleaned = stripJsonFences(
-    typeof data?.response === "string" ? data.response : "",
+    await ollamaGenerate("selectRelevantChunks", prompt, { json: true }),
   );
   // Try the whole response first, then the first {...} block inside it;
   // each candidate must both parse and match the selector shape.
