@@ -46,9 +46,20 @@ export default function Home() {
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
 
   const checkStatus = useCallback(async () => {
-    const res = await fetch("/api/status");
-    const data = await res.json();
-    setStatus(data);
+    // Keep the last known status if the request fails or returns an error
+    // body, instead of overwriting it with `{ error }` or throwing an
+    // unhandled rejection from the mount effect.
+    try {
+      const res = await fetch("/api/status");
+      if (!res.ok) {
+        console.error(`Status check failed (${res.status})`);
+        return;
+      }
+      const data: Status = await res.json();
+      setStatus(data);
+    } catch (err) {
+      console.error("Status check failed:", err);
+    }
   }, []);
 
   useEffect(() => {
