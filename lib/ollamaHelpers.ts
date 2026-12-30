@@ -274,8 +274,11 @@ export function verifyAnswer(
       missing.push(n);
     }
   }
+  // Compare numbers as whole tokens: a substring check would let "99" or
+  // "19" in the answer pass just because the evidence mentions "1999".
+  const evidenceNums = new Set(evidenceCorpus.match(/\b\d+\b/g) || []);
   const nums = Array.from(new Set(answer.match(/\b\d{2,4}\b/g) || []));
-  for (const num of nums) if (!evidenceCorpus.includes(num)) missing.push(num);
+  for (const num of nums) if (!evidenceNums.has(num)) missing.push(num);
 
   return { verified: missing.length === 0, missing };
 }
