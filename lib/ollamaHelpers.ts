@@ -123,7 +123,16 @@ async function ollamaGenerate(
     throw new Error(`${caller} failed (${res.status}): ${txt}`);
   }
 
-  const data: unknown = await res.json();
+  // A proxy error page or truncated body would otherwise surface as a bare
+  // SyntaxError with no hint of which helper call produced it.
+  let data: unknown;
+  try {
+    data = await res.json();
+  } catch (err) {
+    throw new Error(
+      `${caller} returned a non-JSON response: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
   const response = (data as { response?: unknown } | null)?.response;
   return typeof response === "string" ? response : "";
 }
