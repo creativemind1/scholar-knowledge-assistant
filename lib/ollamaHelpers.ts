@@ -259,6 +259,10 @@ export function verifyAnswer(
   hits: { chunk_id?: string; page: number; evidence: string }[],
 ): { verified: boolean; missing?: string[] } {
   const evidenceCorpus = hits.map((h) => h.evidence).join(" \n ");
+  // Capitalised answer words are often just sentence-initial ("However",
+  // "During") while the evidence has them lower-case mid-sentence, so match
+  // names case-insensitively to avoid flagging them as unsupported.
+  const evidenceLower = evidenceCorpus.toLowerCase();
   const missing: string[] = [];
 
   // find capitalized sequences (naive NER) and numbers/dates
@@ -266,7 +270,7 @@ export function verifyAnswer(
     new Set(answer.match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b/g) || []),
   );
   for (const n of named) {
-    if (n.length > 2 && !evidenceCorpus.includes(n)) {
+    if (n.length > 2 && !evidenceLower.includes(n.toLowerCase())) {
       missing.push(n);
     }
   }
