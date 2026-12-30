@@ -28,7 +28,7 @@ for i, s in enumerate(samples):
     missing = [k for k in REQUIRED_KEYS if k not in s]
     if missing:
         raise SystemExit(f"eval_data.samples[{i}] is missing keys: {', '.join(missing)}")
-    if not isinstance(s["contexts"], list):
+    if not isinstance(s["contexts"], list) or not all(isinstance(c, str) for c in s["contexts"]):
         raise SystemExit(f"eval_data.samples[{i}]['contexts'] must be a list of strings")
 
 data = {
