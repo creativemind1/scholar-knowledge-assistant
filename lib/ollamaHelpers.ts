@@ -49,8 +49,16 @@ export async function rerankDocuments<T extends RerankableChunk>(
     throw new Error(`Reranker request failed (${response.status}): ${txt}`);
   }
 
-  const result = await response.json();
-
+  // Mirror ollamaGenerate: a truncated body or HTML page with a 200 status
+  // would otherwise surface as a bare SyntaxError with no reranker context.
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch (err) {
+    throw new Error(
+      `Reranker returned a non-JSON response: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 
   if (!Array.isArray(result)) {
     throw new Error(
