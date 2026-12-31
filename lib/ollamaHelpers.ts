@@ -45,8 +45,12 @@ export async function rerankDocuments<T extends RerankableChunk>(
 
 
   if (!response.ok) {
+    // Gateway errors (502/503) often return a full HTML page; cap it like the
+    // payload checks below so it can't flood the logs or the API error body.
     const txt = await response.text();
-    throw new Error(`Reranker request failed (${response.status}): ${txt}`);
+    throw new Error(
+      `Reranker request failed (${response.status}): ${txt.slice(0, 500)}`,
+    );
   }
 
   // Mirror ollamaGenerate: a truncated body or HTML page with a 200 status
