@@ -60,9 +60,12 @@ export async function rerankDocuments<T extends RerankableChunk>(
     );
   }
 
+  // HF returns an error object (e.g. { error: "Model is loading" }) instead of
+  // an array; cap it like the shape check below so a large payload can't
+  // flood the logs or the API error response.
   if (!Array.isArray(result)) {
     throw new Error(
-      `Reranker failed: ${JSON.stringify(result)}`
+      `Reranker failed: ${JSON.stringify(result).slice(0, 500)}`
     );
   }
 
