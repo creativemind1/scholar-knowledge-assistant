@@ -134,8 +134,10 @@ async function ollamaGenerate(
   });
 
   if (!res.ok) {
+    // Proxy/gateway errors can return a full HTML page; cap it like the
+    // reranker does so it can't flood the logs or the API error body.
     const txt = await res.text();
-    throw new Error(`${caller} failed (${res.status}): ${txt}`);
+    throw new Error(`${caller} failed (${res.status}): ${txt.slice(0, 500)}`);
   }
 
   // A proxy error page or truncated body would otherwise surface as a bare
